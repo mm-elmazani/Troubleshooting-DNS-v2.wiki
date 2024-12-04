@@ -119,6 +119,12 @@ Deux approches sont possibles :
 
 Après avoir modifié la configuration, il suffit de redémarrer le service `DNS` en utilisant la commande `kill` pour **arrêter le processus**, puis de relancer le service. Une fois cette correction effectuée, les clients peuvent désormais atteindre les noms de domaine internes, tels que woodytoys.lab, confirmant que le problème est résolu.
 
+![preuve que ping woodytoys fonctione sur les 2 postes](https://github.com/user-attachments/assets/4d238b87-76d1-4903-bb3a-ba59c0607d41)
+![preuve que dig fonctionne sur les 2 postes ](https://github.com/user-attachments/assets/dfa6b0d9-924f-4af7-81ba-983016774651)
+
+
+
+
 # TROUBLESHOOTING 3
 
 ## Identification du problème
