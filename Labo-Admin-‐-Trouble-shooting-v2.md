@@ -70,9 +70,7 @@ Après ces corrections, les clients du réseau interne peuvent désormais joindr
 
 ## Identification du problème
 
-1. Le ping vers **www.google.com** fonctionne : Cela signifie que la résolution **DNS** et la connectivité Internet sont correctes pour **les domaines externes**.
-
-2. Le ping vers **www.woodytoys.lab** ne fonctionne pas, `erreur : "Name or service not known"` : Cette erreur indique que le serveur **DNS** ne parvient pas à résoudre le **domaine interne** **www.woodytoys.lab**. Cela signifie probablement un problème de configuration sur le serveur **DNS**, empêchant la résolution correcte des noms internes.
+J’ai allumé toutes les machines et les services sans rencontrer de problème, puis j’ai vérifié que **mes clients** avaient bien des _adresses IP_. Ensuite, j’ai essayé de joindre différentes machines à l’aide de la commande ping. J’ai constaté que les clients pouvaient uniquement atteindre les domaines distants, comme** www.google.com**, mais pas les domaines internes de l’entreprise, tels que **www.woodytoys.lab**. La commande `ping` retourne l’erreur suivante : `Name or service not known`.
 
 
 ![ping raté pour woodytoys lab ](https://github.com/user-attachments/assets/497701e3-f5fe-4313-a45c-e14d567ce258)
