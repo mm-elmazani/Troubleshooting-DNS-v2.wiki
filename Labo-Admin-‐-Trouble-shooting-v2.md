@@ -28,11 +28,11 @@ Les `pings` vers des adresses IP, comme `8.8.8.8`, ont été réussis
 ![ping vers 8 8 8 8](https://github.com/user-attachments/assets/f53a7869-fb0e-4f31-bfeb-f9c5740dd430)
 
 
-Les commandes **dig** et **nslookup** renvoyaient l’erreur **REFUSED**, indiquant que la récursion était désactivée. Parallèlement, l’analyse des requêtes DNS capturées avec `****Wireshark****` montrait également des réponses marquées **REFUSED** dans les messages retournés par le serveur DNS.
+Les commandes **dig** et **nslookup** renvoyaient l’erreur **REFUSED**, indiquant que la récursion était désactivée. Parallèlement, l’analyse des requêtes `DNS` capturées avec `****Wireshark****` montrait également des réponses marquées **REFUSED** dans les messages retournés par le serveur DNS.
 ![trce wireshark refused](https://github.com/user-attachments/assets/7d32b50c-0a81-4e1e-befd-fa5064eb9107)
 
 
-En observant la ligne 2 de la commande `nslookup`, je vois `Got recursion not available from 192.168.0.2.` Cela signifie qu'il y a un problème dans la configuration du **résolveur `DNS`**. Le serveur reçoit bien la requête, mais la récursion n’est pas activée ou permise pour cette requête. Ce comportement est également confirmé avec la commande dig, qui retourne une erreur similaire liée à la récursion.
+En observant la ligne 2 de la commande `nslookup`, je vois `Got recursion not available from 192.168.0.2.` Cela signifie qu'il y a un problème dans la configuration du résolveur `DNS`. Le serveur reçoit bien la requête, mais la récursion n’est pas activée ou permise pour cette requête. Ce comportement est également confirmé avec la commande dig, qui retourne une erreur similaire liée à la récursion.
 
 ![nslookup](https://github.com/user-attachments/assets/6b1a1f9c-eb18-4538-901d-b860b08fccd8)
 ![dig google](https://github.com/user-attachments/assets/f8fc6c8c-4ff0-41f8-9950-fd95136f22ef)
@@ -40,7 +40,7 @@ En observant la ligne 2 de la commande `nslookup`, je vois `Got recursion not av
 
 ### Vérification du Résolveur : 
 
-J'ai ensuite vérifier que le service `**DNS**` (`named`) est bien en écoute sur le `port` **53** pour les protocoles **UDP** et **TCP**, et qu’il est actif. Pour cela, j’utilise les commandes suivantes : `netstat -nltpu` et `ps -A` .
+J'ai ensuite vérifier que le service `DNS` (`named`) est bien en écoute sur le `port` **53** pour les protocoles **UDP** et **TCP**, et qu’il est actif. Pour cela, j’utilise les commandes suivantes : `netstat -nltpu` et `ps -A` .
 
 ![netstat -nltpu](https://github.com/user-attachments/assets/a377d320-050f-4bb2-bedb-34f9396b4e8d)
 ![ps -A](https://github.com/user-attachments/assets/37ac7af7-32d9-4d53-9a01-82aeb2219e72)
@@ -53,13 +53,13 @@ Ensuite, j’ai vérifié la configuration du fichier `named.conf` situé dans l
 
 
 ## Description du problème 
-Grâce à la commande `dig`, nous avons identifié un problème de récursion `**DNS**` lié à la configuration du fichier `named.conf` sur le serveur `**DNS**`. **Les clients** du réseau `192.168.0.0/24` envoyaient des requêtes `**DNS**` récursives via le `Resolver`, mais celles-ci étaient refusées car leur plage d’adresses n’était pas incluse dans l’option `allow-recursion`, qui était configurée uniquement pour le réseau `192.168.1.0`. Ce problème empêchait le résolveur d’obtenir les adresses IPv4 associées aux noms de domaine demandés, entraînant l’échec des pings vers des domaines comme `www.google.com` et `www.woodytoys.lab` avec l’erreur `"Temporary failure in name resolution"`.
+Grâce à la commande `dig`, nous avons identifié un problème de récursion `DNS` lié à la configuration du fichier `named.conf` sur le serveur `DNS`. **Les clients** du réseau `192.168.0.0/24` envoyaient des requêtes `DNS` récursives via le `Resolver`, mais celles-ci étaient refusées car leur plage d’adresses n’était pas incluse dans l’option `allow-recursion`, qui était configurée uniquement pour le réseau `192.168.1.0`. Ce problème empêchait le résolveur d’obtenir les adresses IPv4 associées aux noms de domaine demandés, entraînant l’échec des pings vers des domaines comme `www.google.com` et `www.woodytoys.lab` avec l’erreur `"Temporary failure in name resolution"`.
 
-L’avertissement retourné par `dig` – `"recursion requested but not available"` – a permis de confirmer que le serveur `**DNS**` refusait les requêtes récursives externes en raison de cette mauvaise configuration. La correction de l’option `allow-recursion` pour inclure le réseau `192.168.0.0/24` a permis de rétablir la résolution des noms de domaine pour les clients concernés.
+L’avertissement retourné par `dig` – `"recursion requested but not available"` – a permis de confirmer que le serveur `DNS` refusait les requêtes récursives externes en raison de cette mauvaise configuration. La correction de l’option `allow-recursion` pour inclure le réseau `192.168.0.0/24` a permis de rétablir la résolution des noms de domaine pour les clients concernés.
 
 
 ## Proposition de solution 
-Pour résoudre ce problème, il suffit de corriger la configuration du `Resolver` dans le fichier `named.conf` en modifiant l'option `allow-recursion`. Il faut autoriser la récursion pour tout le réseau interne en ajoutant la plage `192.168.0.0/24` (au lieu de `192.168.1.0`) dans cette option. Une fois cette modification effectuée, il est nécessaire de **redémarrer** le service `**DNS**` pour appliquer les changements. Cela peut être fait en identifiant le processus via la commande `ps -A`, en utilisant `kill <PID>` pour arrêter le programme, puis en relançant le service avec la commande `named`.
+Pour résoudre ce problème, il suffit de corriger la configuration du `Resolver` dans le fichier `named.conf` en modifiant l'option `allow-recursion`. Il faut autoriser la récursion pour tout le réseau interne en ajoutant la plage `192.168.0.0/24` (au lieu de `192.168.1.0`) dans cette option. Une fois cette modification effectuée, il est nécessaire de **redémarrer** le service `DNS` pour appliquer les changements. Cela peut être fait en identifiant le processus via la commande `ps -A`, en utilisant `kill <PID>` pour arrêter le programme, puis en relançant le service avec la commande `named`.
 
 Après ces corrections, les clients du réseau interne peuvent désormais joindre différentes machines par leur nom, comme **www.google.com** ou **www.wikipedia.org**. Les tests effectués avec des commandes telles que `ping www.google.com` et `ping www.woodytoys.lab` confirment que la connectivité `DNS` a été rétablie.
 
@@ -79,11 +79,11 @@ J’ai allumé toutes les machines et les services sans rencontrer de problème,
 
 ## Collecte des symptômes
 
-Comme il est difficile de déterminer immédiatement l'origine du problème, j'ai décidé de capturer une trace avec `**Wireshark**` entre le client **directeur** et le **switch**. Cette capture permet d’analyser en détail ce qui se passe lors de l’exécution de la commande ping www.woodytoys.lab. 
+Comme il est difficile de déterminer immédiatement l'origine du problème, j'ai décidé de capturer une trace avec `Wireshark` entre le client **directeur** et le **switch**. Cette capture permet d’analyser en détail ce qui se passe lors de l’exécution de la commande ping www.woodytoys.lab. 
 
 ![wireshark trace ping woodytoys](https://github.com/user-attachments/assets/79fcba73-4beb-46b9-9d23-fd2815c3a7d4)
 
-Les requêtes DNS sont bien envoyées à la bonne adresse IP selon le contenu du fichier /etc/resolv.conf. Cependant, le serveur `**DNS**` renvoie une erreur, ce qui indique que le problème est probablement lié à la configuration du protocole `**DNS**` sur le serveur **lui-même**. Pour approfondir, j’ai décidé de capturer une 2e trace avec **Wireshark**, mais cette fois-ci directement sur le résolveur `**DNS**` (`192.168.0.2`) afin d'analyser les requêtes reçues et les réponses générées par le serveur.
+Les requêtes DNS sont bien envoyées à la bonne adresse IP selon le contenu du fichier /etc/resolv.conf. Cependant, le serveur `DNS` renvoie une erreur, ce qui indique que le problème est probablement lié à la configuration du protocole `DNS` sur le serveur **lui-même**. Pour approfondir, j’ai décidé de capturer une 2e trace avec **Wireshark**, mais cette fois-ci directement sur le résolveur `DNS` (`192.168.0.2`) afin d'analyser les requêtes reçues et les réponses générées par le serveur.
 
 ![wireshark trace a partir du ser dns](https://github.com/user-attachments/assets/1e77a340-3096-4549-9f14-0cc286ef0ba8)
 
@@ -93,7 +93,7 @@ Nous obtenons la même erreur avec le serveur `SOA`, ce qui indique que le probl
 
 
 Le résultat de la commande netstat montre que le serveur SOA écoute uniquement sur l'adresse 127.0.0.1, qui est l'adresse de loopback. Cela signifie que le serveur DNS n'est pas accessible depuis d'autres machines sur le réseau. Pour résoudre ce problème, j'ai examiné la configuration du SOA dans le fichier /etc/bind/named.conf. 
-j'ai constaté que dans le bloc `listen-on` de la configuration `**DNS**`, une erreur est présente : la mauvaise adresse IP y est configurée. Cela empêche le serveur SOA d'écouter correctement sur les interfaces réseau nécessaires.
+j'ai constaté que dans le bloc `listen-on` de la configuration `DNS`, une erreur est présente : la mauvaise adresse IP y est configurée. Cela empêche le serveur SOA d'écouter correctement sur les interfaces réseau nécessaires.
 
 ![j'ai changer dans SOA, dans le file namedconf, le param du listen-on changer de 127 0 0 1 en any  ](https://github.com/user-attachments/assets/4596f744-dfa0-4a39-b855-ce56c6b66ce2)
 
@@ -106,7 +106,7 @@ Les captures **Wireshark** ont permis de cibler le problème sur la machine `SOA
 
 L’erreur se situe précisément dans la configuration du serveur `**DNS**`, et plus spécifiquement dans le paramètre `listen-on` du fichier de configuration du `SOA`. Celui-ci était configuré pour écouter uniquement sur `127.0.0.1` (**localhost**), ce qui empêchait le serveur de répondre aux requêtes provenant des autres machines du réseau.
 
-Le message d’erreur `"Name or service not known"` et les observations dans **Wireshark** et `dig` confirment que la configuration incorrecte de l'interface d'écoute du serveur `**DNS**` empêchait la résolution du domaine `woodytoys.lab`.
+Le message d’erreur `"Name or service not known"` et les observations dans **Wireshark** et `dig` confirment que la configuration incorrecte de l'interface d'écoute du serveur `DNS` empêchait la résolution du domaine `woodytoys.lab`.
 
 ## Proposition de solution 
 
@@ -117,7 +117,7 @@ Deux approches sont possibles :
 1. Configurer spécifiquement listen-on avec l'adresse 192.168.0.3, qui correspond à l'interface réseau du serveur.
 2. Ou, comme solution plus flexible, configurer listen-on avec la valeur `any` pour permettre au serveur d’écouter sur toutes les interfaces disponibles 
 
-Après avoir modifié la configuration, il suffit de redémarrer le service `**DNS**` en utilisant la commande `kill` pour **arrêter le processus**, puis de relancer le service. Une fois cette correction effectuée, les clients peuvent désormais atteindre les noms de domaine internes, tels que woodytoys.lab, confirmant que le problème est résolu.
+Après avoir modifié la configuration, il suffit de redémarrer le service `DNS` en utilisant la commande `kill` pour **arrêter le processus**, puis de relancer le service. Une fois cette correction effectuée, les clients peuvent désormais atteindre les noms de domaine internes, tels que woodytoys.lab, confirmant que le problème est résolu.
 
 # TROUBLESHOOTING 3
 
