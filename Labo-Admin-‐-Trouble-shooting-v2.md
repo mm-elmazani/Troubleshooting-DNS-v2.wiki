@@ -16,7 +16,7 @@ Les pings vers **www.google.com** et www.woodytoys.lab échouaient sur les deux 
 
 ## Collecte des symptômes
 
-### Checking sur l'ip d'un des postes : 
+### Checking de l'ip d'un des postes : 
 Le client a correctement obtenu une **adresse IP**, on peut vérifier cela grâce à la commande suivante : `ifconfig eth0`
 ![ip poste director](https://github.com/user-attachments/assets/f193e188-a73d-4f8a-aa17-67613b20cfbf)
 
