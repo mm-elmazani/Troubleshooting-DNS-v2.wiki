@@ -70,9 +70,9 @@ Après ces corrections, les clients du réseau interne peuvent désormais joindr
 
 ## Identification du problème
 
-J’ai allumé toutes les machines et les services sans rencontrer de problème, puis j’ai vérifié que **mes clients** avaient bien des _adresses IP_. Ensuite, j’ai essayé de joindre différentes machines à l’aide de la commande ping. J’ai constaté que les clients pouvaient uniquement atteindre les domaines distants, comme **www.google.com**, mais pas les domaines internes de l’entreprise, tels que **www.woodytoys.lab**. La commande `ping` retourne l’erreur suivante : `Name or service not known`.
+J’ai allumé toutes les machines et les services sans rencontrer de problème, puis j’ai vérifié que **mes clients** avaient bien des **adresses IP**. Ensuite, j’ai essayé de joindre différentes machines à l’aide de la commande ping. J’ai constaté que les clients pouvaient uniquement atteindre les domaines distants, comme **www.google.com**, mais pas les domaines internes de l’entreprise, tels que **www.woodytoys.lab**. La commande `ping` retourne l’erreur suivante : `Name or service not known`.
 
-
+![ping google fonctionnel](https://github.com/user-attachments/assets/1a7a4f05-73d1-472d-b326-8f9fe16bb4a2)
 ![ping raté pour woodytoys lab ](https://github.com/user-attachments/assets/497701e3-f5fe-4313-a45c-e14d567ce258)
 
 
@@ -122,31 +122,38 @@ Après avoir modifié la configuration, il suffit de redémarrer le service `DNS
 # TROUBLESHOOTING 3
 
 ## Identification du problème
+Comme d'habitude, je commence par effectuer un ping sur **www.google.com** et **www.woodytoys.lab**, afin de vérifier si les client peuvent atteindre les différents domaines. Le poste client direction parvient à atteindre les domaines externes comme **www.google.com**, mais il ne parvient pas à atteindre les machines du réseau local, celui de **www.woodytoys.lab.**.
 
-1.	Le `ping` vers **www.google.com** fonctionne : Cela montre que la connectivité **Internet** fonctionne correctement.
-
-2.	Le `ping` vers **www.woodytoys.lab** échoue, `erreur : "Name or service not known"` : Cela signifie que le serveur **DNS** ne parvient pas à résoudre le domaine **www.woodytoys.lab**. Le problème semble être lié à une mauvaise configuration du serveur **DNS**, empêchant la résolution correcte de ce domaine.
-
+![ping google fonctionnel](https://github.com/user-attachments/assets/61b1547c-0de5-4066-a1bc-e719f5fcb2c6)
 ![ping vers woodytoys lab fonctionne pas](https://github.com/user-attachments/assets/fd384f0c-32da-427d-a5ed-d026e777db8a)
 
 
 
 ## Collecte des symptômes
-Tout d'abord, un test de `ping` a été effectué depuis le poste de travail direction vers le domaine www.woodytoys.lab. Le message d'erreur `"Name or service not known"` a clairement indiqué qu'il y avait un échec dans la résolution **DNS** pour ce domaine, confirmant que le serveur DNS ne parvenait pas à résoudre le nom interne. 
+Après cela, j'ai utilisé la commande `dig @192.168.0.2 www.woodytoys.lab` pour vérifier si le `Resolveur` fonctionne correctement. Cependant, j'ai remarqué que la `AUTHORITY SECTION` contenue dans la réponse indique `un root server`, ce qui signifie que le résolveur ne peut pas trouver le domaine **www.woodytoys.lab** dans la `zone locale`. Cela met en évidence un problème d'adressage ou de configuration au niveau du fichier de zone, empêchant le résolveur de pointer correctement vers le serveur SOA et les enregistrements associés.
 
-Ensuite, **Wireshark** a été lancé sur le poste de travail direction afin de capturer le trafic **DNS** et observer les requêtes et réponses. L'analyse des données retournées a révélé un message indiquant : `"Standart query response 0x1018 No such name PTR 4.0.168.192.in-addr.arpa SOA..."`. Ce message suggère qu'il y a un problème de résolution du nom **www.woodytoys.lab**, probablement lié à l'absence d'enregistrement pour ce domaine dans la configuration **DNS**.
+![le dig du woodytoys lab](https://github.com/user-attachments/assets/09a0433c-822a-4eae-825f-0dc66477fbcf)
 
-Enfin, un test avec `dig` a également été réalisé sur le poste de travail direction pour interroger le domaine **www.woodytoys.lab**. La réponse retournée par la commande était `"status: NXDOMAIN"`, ce qui signifie que le serveur **DNS** ne connaît pas ce nom de domaine. Ce message pointe vers un problème dans la configuration du serveur **DNS**, sûrement lié à des zones DNS non définies ou mal configurées pour ce domaine.
+Ensuite, j'ai vérifié le bon fonctionnement du serveur `SOA` en utilisant la même commande que précédemment (`dig @192.168.0.3 www.woodytoys.lab`).Cette fois, la réponse du `SOA` était normale, ce qui confirme que le serveur `SOA` fonctionne correctement et que les enregistrements `DNS` sont bien configurés. Cela indique que le problème se situe au niveau du `Resolver`, qui semble ne pas être correctement configuré pour interagir avec le serveur `SOA`.
 
-![le dig du woodytoys lab](https://github.com/user-attachments/assets/e95632a8-1f25-4824-aa90-640953c044a5)
+![dig du soa](https://github.com/user-attachments/assets/dfb6c7b3-52ff-4baf-b189-9a57b8e7bb16)
 
-Ces résultats ont permis de cerner le problème, en indiquant que la configuration des zones **DNS** était peut-être incomplète ou incorrecte.
+Pour approfondir l’analyse, je décide de capturer les `paquets` avec **Wireshark** afin d’examiner en détail ce qui se passe au niveau du `Resolveur` lors de l’exécution de la commande `ping www.woodytoys.lab`
 
-## Description du problème 
+![wireshark resolver](https://github.com/user-attachments/assets/c135eecd-ffcc-42f2-9052-84ca7dfb3b77)
 
-L'erreur se situe dans la configuration du fichier `named.conf` du serveur **DNS** (résolveur). Il manquait les configurations des zones **DNS** pour `woodytoys.lab` et `0.168.192.in-addr.arpa`, ce qui empêchait la résolution correcte des noms pour ces domaines.
+En observant cette trace **Wireshark**, je constate que le `Resolveur `s'adresse aux **root servers** au lieu de contacter le serveur `SOA` à l'adresse `192.168.0.30` pour résoudre le domaine `woodytoys.lab`. Cela suggère un problème dans la configuration du résolveur. Pour obtenir plus d'informations, j'ai décide de vérifier la configuration du `Resolveur `dans le fichier `/etc/bind/named.conf`, en particulier pour la `zone woodytoys.lab`. En examinant ce fichier, je remarque qu'il ne contient que la zone racine "." et que la `zone woodytoys.lab` n'est pas définie.
 
-Les symptômes (`ping` échoué avec `"Name or service not known"` et réponse `"NXDOMAIN"` de `dig`) montrent que le serveur **Resolveur **ne connaît pas les zones **DNS** nécessaires pour résoudre les noms internes. L'absence des configurations de zone dans `named.conf` empêche la résolution du domaine **www.woodytoys.lab**.
+
+![APRES ajout des zone pour rgler le problème ](https://github.com/user-attachments/assets/2c3d5f9d-b956-4033-9e23-5ccb38130590)
+
+
+
+
+
+
+
+
 
 
 ## Proposition de solution 
