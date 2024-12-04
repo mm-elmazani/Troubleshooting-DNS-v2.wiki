@@ -70,28 +70,21 @@ Après ces corrections, les clients du réseau interne peuvent désormais joindr
 
 ## Identification du problème
 
-J’ai allumé toutes les machines et les services sans rencontrer de problème, puis j’ai vérifié que **mes clients** avaient bien des _adresses IP_. Ensuite, j’ai essayé de joindre différentes machines à l’aide de la commande ping. J’ai constaté que les clients pouvaient uniquement atteindre les domaines distants, comme** www.google.com**, mais pas les domaines internes de l’entreprise, tels que **www.woodytoys.lab**. La commande `ping` retourne l’erreur suivante : `Name or service not known`.
+J’ai allumé toutes les machines et les services sans rencontrer de problème, puis j’ai vérifié que **mes clients** avaient bien des _adresses IP_. Ensuite, j’ai essayé de joindre différentes machines à l’aide de la commande ping. J’ai constaté que les clients pouvaient uniquement atteindre les domaines distants, comme **www.google.com**, mais pas les domaines internes de l’entreprise, tels que **www.woodytoys.lab**. La commande `ping` retourne l’erreur suivante : `Name or service not known`.
 
 
 ![ping raté pour woodytoys lab ](https://github.com/user-attachments/assets/497701e3-f5fe-4313-a45c-e14d567ce258)
 
 
-![resultat du ping de woodytoys lab sur Wireshark](https://github.com/user-attachments/assets/9fe40f40-49fa-4fef-8d0d-f765c516e0c5)
-
-
-
 
 ## Collecte des symptômes
 
-Dans le cadre du diagnostic du problème de résolution **DNS**, plusieurs outils ont été utilisés pour analyser la situation.
+Comme il est difficile de déterminer immédiatement l'origine du problème, j'ai décidé de capturer une trace avec `**Wireshark**` entre le client **directeur** et le **switch**. Cette capture permet d’analyser en détail ce qui se passe lors de l’exécution de la commande ping www.woodytoys.lab. 
 
-Tout d'abord, **Wireshark** a été utilisé sur le poste de travail direction pour capturer le trafic **DNS** et observer les requêtes et réponses. L'analyse du message **DNS** retourné dans **Wireshark** a révélé la ligne suivante : `"Standart query response 0x1018 No such name PTR 4.0.168.192.in-addr.arpa SOA ..."`. Ce message suggère qu'il y a un problème avec la résolution inversée ou un nom de domaine mal configuré pour l'adresse IP demandée. En l'occurrence, il indiquait que le serveur **DNS** ne parvenait pas à trouver l'enregistrement pour le domaine **www.woodytoys.lab**.
+![wireshark trace ping woodytoys](https://github.com/user-attachments/assets/79fcba73-4beb-46b9-9d23-fd2815c3a7d4)
 
-Ensuite, un `**ping**` a été effectué sur le domaine **www.woodytoys.lab** depuis le même poste de travail. Le résultat obtenu, `"Name or service not known"`, a confirmé qu'il y avait bien un problème de résolution **DNS** pour ce domaine, ce qui rendait impossible l'accès au service.
 
-Enfin, un test avec `**dig**` a été effectué sur le même poste de travail pour essayer de résoudre le domaine **www.woodytoys.lab**. Le retour de la commande ne fournissait pas de réponse satisfaisante et indiquait plutôt une réponse incorrecte, ce qui a confirmé qu'il y avait un problème dans la configuration du serveur **DNS**, empêchant la résolution correcte du domaine interne.
 
-Ces observations ont permis de cibler la source du problème et de commencer à chercher la solution dans la configuration du serveur DNS.
 
 
 
