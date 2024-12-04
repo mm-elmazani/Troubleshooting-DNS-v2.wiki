@@ -83,8 +83,19 @@ Comme il est difficile de déterminer immédiatement l'origine du problème, j'a
 
 ![wireshark trace ping woodytoys](https://github.com/user-attachments/assets/79fcba73-4beb-46b9-9d23-fd2815c3a7d4)
 
+Les requêtes DNS sont bien envoyées à la bonne adresse IP selon le contenu du fichier /etc/resolv.conf. Cependant, le serveur `**DNS**` renvoie une erreur, ce qui indique que le problème est probablement lié à la configuration du protocole `**DNS**` sur le serveur **lui-même**. Pour approfondir, j’ai décidé de capturer une 2e trace avec **Wireshark**, mais cette fois-ci directement sur le résolveur `**DNS**` (`192.168.0.2`) afin d'analyser les requêtes reçues et les réponses générées par le serveur.
+
+![wireshark trace a partir du ser dns](https://github.com/user-attachments/assets/1e77a340-3096-4549-9f14-0cc286ef0ba8)
+
+Nous obtenons la même erreur avec le serveur `SOA`, ce qui indique que le problème pourrait provenir de sa **configuration**. Pour confirmer son bon fonctionnement, je commence par vérifier que le service DNS est bien lancé et que les ports nécessaires sont ouverts avec la commande `netstat -nltpu`
+
+![netstat du SOA](https://github.com/user-attachments/assets/0803ae4e-fb68-4769-a945-5bd5b9365166)
 
 
+Le résultat de la commande netstat montre que le serveur SOA écoute uniquement sur l'adresse 127.0.0.1, qui est l'adresse de loopback. Cela signifie que le serveur DNS n'est pas accessible depuis d'autres machines sur le réseau. Pour résoudre ce problème, j'ai examiné la configuration du SOA dans le fichier /etc/bind/named.conf. 
+j'ai constaté que dans le bloc `listen-on` de la configuration `**DNS**`, une erreur est présente : la mauvaise adresse IP y est configurée. Cela empêche le serveur SOA d'écouter correctement sur les interfaces réseau nécessaires.
+
+![j'ai changer dans SOA, dans le file namedconf, le param du listen-on changer de 127 0 0 1 en any  ](https://github.com/user-attachments/assets/4596f744-dfa0-4a39-b855-ce56c6b66ce2)
 
 
 
