@@ -101,17 +101,23 @@ j'ai constaté que dans le bloc `listen-on` de la configuration `**DNS**`, une e
 
 ## Description du problème 
 
-L'erreur se situe dans la configuration du serveur DNS. Plus précisément, le paramètre `listen-on` dans le fichier de configuration du SOA (serveur DNS) était incorrect. Il était configuré pour écouter uniquement sur 127.0.0.1 (localhost), ce qui empêche le serveur de répondre aux requêtes provenant des autres machines sur le réseau.
 
-Le message `"Name or service not known"` et les observations dans **Wireshark** et `dig` montrent que le serveur **DNS** n'est pas capable de résoudre le domaine **woodytoys.lab**. Cela est dû à la mauvaise configuration de l'interface d'écoute du serveur **DNS**, qui ne permet pas aux machines sur le réseau d'interroger le serveur.
+Les captures **Wireshark** ont permis de cibler le problème sur la machine `SOA`. Les commandes `ps -A`et `netstat` ont montré que le service `named` n’écoutait pas sur son **interface réseau**. Cela a conduit à une situation où, lors d’une requête pour un domaine interne (**woodytoys.lab**), le `Resolver` `**DNS**` tentait de transmettre la demande au serveur `SOA`. Cependant, sans service actif sur le réseau, le résolveur ne pouvait pas récupérer les enregistrements nécessaires. Par défaut, il interrogeait la zone racine, où le domaine n’existe pas, entraînant ainsi l’échec de la résolution.
 
+L’erreur se situe précisément dans la configuration du serveur `**DNS**`, et plus spécifiquement dans le paramètre `listen-on` du fichier de configuration du `SOA`. Celui-ci était configuré pour écouter uniquement sur `127.0.0.1` (**localhost**), ce qui empêchait le serveur de répondre aux requêtes provenant des autres machines du réseau.
+
+Le message d’erreur `"Name or service not known"` et les observations dans **Wireshark** et `dig` confirment que la configuration incorrecte de l'interface d'écoute du serveur `**DNS**` empêchait la résolution du domaine `woodytoys.lab`.
 
 ## Proposition de solution 
 
-Il faut corriger la configuration du serveur **DNS** en modifiant le paramètre `listen-on` dans le fichier de configuration du **SOA**. Le paramètre `listen-on` doit être configuré pour écouter sur le réseau interne, par exemple `192.168.0.0` mais j’ai préféré configurer `listen-on` en `any`, pour qu’il puisse écouter sur toutes les interfaces, en modifiant la ligne suivante dans le fichier de configuration **`named.conf`** : `listen-on { any; };`
+Le problème peut être résolu en modifiant le paramètre `listen-on` dans le fichier de configuration `named.conf` du serveur `SOA`. Le paramètre, initialement configuré avec une adresse incorrecte ou limitée à 127.0.0.1, doit être modifié pour écouter sur le réseau interne.
 
+Deux approches sont possibles :
 
+1. Configurer spécifiquement listen-on avec l'adresse 192.168.0.3, qui correspond à l'interface réseau du serveur.
+2. Ou, comme solution plus flexible, configurer listen-on avec la valeur `any` pour permettre au serveur d’écouter sur toutes les interfaces disponibles 
 
+Après avoir modifié la configuration, il suffit de redémarrer le service `**DNS**` en utilisant la commande `kill` pour **arrêter le processus**, puis de relancer le service. Une fois cette correction effectuée, les clients peuvent désormais atteindre les noms de domaine internes, tels que woodytoys.lab, confirmant que le problème est résolu.
 
 # TROUBLESHOOTING 3
 
