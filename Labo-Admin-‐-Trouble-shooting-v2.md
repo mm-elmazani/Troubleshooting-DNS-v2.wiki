@@ -142,27 +142,20 @@ Pour approfondir l’analyse, je décide de capturer les `paquets` avec **Wiresh
 
 ![wireshark resolver](https://github.com/user-attachments/assets/c135eecd-ffcc-42f2-9052-84ca7dfb3b77)
 
-En observant cette trace **Wireshark**, je constate que le `Resolveur `s'adresse aux **root servers** au lieu de contacter le serveur `SOA` à l'adresse `192.168.0.30` pour résoudre le domaine `woodytoys.lab`. Cela suggère un problème dans la configuration du résolveur. Pour obtenir plus d'informations, j'ai décide de vérifier la configuration du `Resolveur `dans le fichier `/etc/bind/named.conf`, en particulier pour la `zone woodytoys.lab`. En examinant ce fichier, je remarque qu'il ne contient que la zone racine "." et que la `zone woodytoys.lab` n'est pas définie.
+En observant cette trace **Wireshark**, je constate que le `Resolveur `s'adresse aux **root servers** au lieu de contacter le serveur `SOA` à l'adresse `192.168.0.30` pour résoudre le domaine `woodytoys.lab`. Cela suggère un problème dans la configuration du résolveur. Pour obtenir plus d'informations, j'ai décide de vérifier la configuration du `Resolveur `dans le fichier `/etc/bind/named.conf`, en particulier pour la `zone woodytoys.lab`. En examinant ce fichier, je remarque qu'il ne contient que la `zone racine "."` et que la `zone woodytoys.lab` n'est pas définie.
 
-
-![APRES ajout des zone pour rgler le problème ](https://github.com/user-attachments/assets/2c3d5f9d-b956-4033-9e23-5ccb38130590)
-
-
-
-
-
-
-
+![AVANT ajout des zone pour rgler le problème](https://github.com/user-attachments/assets/dd940670-e931-4757-80c3-a9e9a854f924)
 
 
 
 ## Proposition de solution 
 
-Il faut ajouter la configuration des zones manquantes dans le fichier named.conf du résolveur, comme suit :
+Pour résoudre ce problème, il suffit d'ajouter la définition de la `zone woodytoys.lab` dans le fichier de configuration du résolveur (`/etc/bind/named.conf`) afin qu'il puisse diriger correctement les requêtes vers le serveur `SOA` à l'adresse `192.168.0.3`.
 
-![ajout des zone pour rgler le problème](https://github.com/user-attachments/assets/bde03833-2a1d-45fc-8bd0-6fe867b0a1b2)
+![APRES ajout des zone pour rgler le problème ](https://github.com/user-attachments/assets/056e7d37-a9dd-48c1-9e93-79f3ef08d57a)
 
-Après avoir ajouté les zones dans named.conf et redémarré les services, j’ai executé les commandes `ping www.woodytoys.lab` et `dig www.woodytoys.lab` sur les deux postes (**direction** et **atelier**) et les commandes se sont bien exécuter
+
+Après avoir ajouté la `zone woodytoys.lab` dans named.conf et redémarré les services, j’ai executé les commandes `ping www.woodytoys.lab` et `dig www.woodytoys.lab` sur les deux postes (**direction** et **atelier**) et les commandes se sont bien exécuter
 
 ![RESOLUE preuve que les pings ur les deux poste fonctionne ](https://github.com/user-attachments/assets/bf586d7f-4565-45c3-b555-987100727df5)
 
