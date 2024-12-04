@@ -45,7 +45,7 @@ J'ai ensuite vérifier que le service `DNS` (`named`) est bien en écoute sur le
 ![netstat -nltpu](https://github.com/user-attachments/assets/a377d320-050f-4bb2-bedb-34f9396b4e8d)
 ![ps -A](https://github.com/user-attachments/assets/37ac7af7-32d9-4d53-9a01-82aeb2219e72)
 
-Ensuite, j’ai vérifié la configuration du fichier `named.conf` situé dans le dossier `**bind**` du `**Resolver**` et j’ai identifié un problème. Le bloc `allow-recursion` était configuré pour autoriser la récursion uniquement pour le sous-réseau `192.168.1.0` et lui-même, alors que nous avons besoin su sous-réseau `192.168.0.0` pour que la récursion fonctionne correctement.
+Ensuite, j’ai vérifié la configuration du fichier `named.conf` situé dans le dossier `bind` du `**Resolver` et j’ai identifié un problème. Le bloc `allow-recursion` était configuré pour autoriser la récursion uniquement pour le sous-réseau `192.168.1.0` et lui-même, alors que nous avons besoin su sous-réseau `192.168.0.0` pour que la récursion fonctionne correctement.
 
 ![identification du problème --- muavais réseaux dans allow-recursion](https://github.com/user-attachments/assets/ddf0555d-62a6-4138-a45e-83f93be81973)
 
