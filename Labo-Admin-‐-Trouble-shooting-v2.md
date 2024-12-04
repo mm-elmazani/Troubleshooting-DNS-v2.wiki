@@ -61,11 +61,9 @@ L’avertissement retourné par `dig` – `"recursion requested but not availabl
 ## Proposition de solution 
 Pour résoudre ce problème, il suffit de corriger la configuration du `Resolver` dans le fichier `named.conf` en modifiant l'option `allow-recursion`. Il faut autoriser la récursion pour tout le réseau interne en ajoutant la plage `192.168.0.0/24` (au lieu de `192.168.1.0`) dans cette option. Une fois cette modification effectuée, il est nécessaire de **redémarrer** le service `**DNS**` pour appliquer les changements. Cela peut être fait en identifiant le processus via la commande `ps -A`, en utilisant `kill <PID>` pour arrêter le programme, puis en relançant le service avec la commande `named`.
 
-Après ces corrections, les clients du réseau interne peuvent désormais joindre différentes machines par leur nom, comme [www.google.com](http://www.google.com/) ou [www.wikipedia.org](http://www.wikipedia.org/). Les tests effectués avec des commandes telles que ping www.google.com et ping www.woodytoys.lab confirment que la connectivité DNS a été rétablie.
-
+Après ces corrections, les clients du réseau interne peuvent désormais joindre différentes machines par leur nom, comme **www.google.com** ou **www.wikipedia.org**. Les tests effectués avec des commandes telles que `ping www.google.com` et `ping www.woodytoys.lab` confirment que la connectivité `DNS` a été rétablie.
 
 ![ping depuis atelier apres correction du problème](https://github.com/user-attachments/assets/6e86f5cd-cc0a-4765-9677-7efd1004ae1d)
-
 ![apres avoir ajouter la bonne ip dans la conf du resolveur, les ping fonctionnent](https://github.com/user-attachments/assets/7ffa37f0-9134-4076-acae-37020ef470f2)
 
 # TROUBLESHOOTING 2
