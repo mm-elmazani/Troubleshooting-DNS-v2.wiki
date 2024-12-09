@@ -157,10 +157,6 @@ En observant cette trace **Wireshark**, je constate que le `Resolveur `s'adresse
 
 ## Description du problème
 
-Comme pour les autres fois, la commande `dig` m'a permis de découvrir que le problème venait de la machine résolveur. Cette hypothèse a été confirmée grâce à l'analyse des paquets capturés avec **Wireshark**.
-
-Lorsqu’un client envoie une requête `DNS`, le `Resolver` analyse la zone associée pour trouver le domaine demandé. Cependant, dans ce cas, la seule zone configurée sur le résolveur était la zone racine ".". Par défaut, cela pousse le `Resolver` à interroger Internet. Comme le domaine `www.woodytoys.lab` n'existe pas sur Internet, le résolveur retourne une erreur au client.
-
 L'erreur provient de la configuration du fichier `named.conf` du `Resolver`, où la zone `DNS` pour `woodytoys.lab` n'était pas définies. Cette absence empêchait la résolution correcte des noms internes.
 
 Les symptômes observés, tels que des `pings` échouant avec le message `"Name or service not known"` et des réponses `"NXDOMAIN"` lors des tests avec `dig`, montrent que le `Resolver` ne connaissait pas la zone `DNS` nécessaires pour traiter les noms internes. En l'absence de la configurations de cette zone, le `Resolver` était dans l'incapacité de résoudre le domaine `www.woodytoys.lab`.
